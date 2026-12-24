@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Разрываем сценарий</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#16181D; --card:#1E2127; --card2:#242830;
+--ink:#F2EDE4; --muted:#9AA0A9; --accent:#E8762C; --accent2:#F19A4D;
+--gold:#D9B36A; --line:#2E333B; --ok:#8FB98C; --lock:#5A5F68;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+background:var(--bg); color:var(--ink);
+font-family:'PT Serif', Georgia, serif; font-size:17px; line-height:1.6;
+min-height:100vh; padding-bottom:40px;
+}
+.wrap{max-width:620px; margin:0 auto; padding:18px 16px 30px}
+.diamonds{letter-spacing:12px; color:var(--gold); font-size:12px; text-align:center; padding-top:8px}
+h1{font-family:'Playfair Display', Georgia, serif; font-weight:600; text-align:center;
+font-size:30px; letter-spacing:2.5px; color:var(--ink); margin:8px 0 2px; text-transform:uppercase}
+.sub{font-family:'Playfair Display', Georgia, serif; font-style:italic; text-align:center;
+color:var(--muted); margin-bottom:6px; font-size:16px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px;
+padding:18px 16px 14px; margin:14px 0}
+.card h3{font-family:'Playfair Display', Georgia, serif; font-size:13px; letter-spacing:2.5px;
+text-transform:uppercase; color:var(--accent2); margin:0 0 10px; font-weight:600}
+.card p{margin:0 0 12px}
+.card p:last-child{margin-bottom:0}
+.lead{font-family:'Playfair Display', Georgia, serif; font-style:italic; font-size:17px; color:var(--ink)}
+.q{font-family:'Playfair Display', Georgia, serif; font-style:italic; font-size:19px; color:var(--gold); margin:0 0 10px}
+.note{font-size:14px; color:var(--muted); font-style:italic}
+.hr{border:none; border-top:1px solid var(--line); margin:14px 0}
+.btn{display:block; width:100%; background:linear-gradient(135deg, var(--accent), #C95A1D);
+color:#FFF7EC; border:none; border-radius:14px; padding:14px 18px;
+font-family:'Playfair Display', Georgia, serif; font-size:16px; letter-spacing:1.5px;
+text-transform:uppercase; cursor:pointer; margin:14px 0 6px; text-align:center; text-decoration:none}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:transparent; border:1px solid var(--line); color:var(--muted)}
+.btn.ghost:active{border-color:var(--accent)}
+.btn.ok{background:linear-gradient(135deg, #5F7A4E, #4C6540)}
+input[type=text], textarea{
+width:100%; background:var(--card2); border:1px solid var(--line); border-radius:12px;
+color:var(--ink); font-family:'PT Serif', Georgia, serif; font-size:16px; padding:12px 14px; margin:4px 0 10px;
+}
+textarea{min-height:64px; resize:vertical}
+input:focus, textarea:focus{outline:none; border-color:var(--accent)}
+label.fld{display:block; font-size:12px; letter-spacing:2px; text-transform:uppercase;
+color:var(--muted); margin:10px 0 2px}
+/* экраны */
+.screen{display:none}
+.screen.on{display:block; animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion: reduce){.screen.on{animation:none}}
+/* титул */
+.cover{position:relative; border-radius:20px; overflow:hidden; margin:12px 0;
+background:radial-gradient(120% 90% at 70% 10%, #2A2E37 0%, #16181D 70%); padding:26px 18px 22px; text-align:center}
+.chainwrap{margin:6px auto 10px; width:180px}
+.cover .price{font-family:'Playfair Display', Georgia, serif; color:var(--accent2); font-style:italic}
+/* шкала */
+.scale{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 4px}
+.scale button{flex:1 1 30px; background:var(--card2); border:1px solid var(--line); color:var(--ink);
+border-radius:10px; padding:10px 0; font-family:'PT Serif', Georgia, serif; font-size:16px; cursor:pointer}
+.scale button.sel{background:var(--accent); border-color:var(--accent); color:#FFF7EC; font-weight:bold}
+/* карта пути */
+.path{margin:16px 0}
+.node{display:flex; gap:14px; align-items:flex-start; position:relative; padding:0 0 22px 2px; cursor:pointer}
+.node .rail{position:absolute; left:21px; top:44px; bottom:-2px; width:2px; background:var(--line)}
+.node:last-child .rail{display:none}
+.node .mark{flex:0 0 44px; height:44px; border-radius:50%; background:var(--card2);
+border:2px solid var(--lock); display:flex; align-items:center; justify-content:center; z-index:1}
+.node.done .mark{border-color:var(--ok)}
+.node.open .mark{border-color:var(--accent); box-shadow:0 0 0 4px rgba(232,118,44,.15)}
+.node .body{flex:1}
+.node .ttl{font-family:'Playfair Display', Georgia, serif; font-size:18px; color:var(--ink)}
+.node.locked .ttl{color:var(--muted)}
+.node .dsc{font-size:14px; color:var(--muted)}
+.node .steps{font-size:13px; color:var(--gold); margin-top:2px}
+/* опросы */
+.opt{display:flex; gap:12px; align-items:flex-start; background:var(--card2);
+border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:8px 0; cursor:pointer}
+.opt:active{border-color:var(--accent)}
+.opt.sel{border-color:var(--accent); background:rgba(232,118,44,.08)}
+.opt .dot{flex:0 0 20px; height:20px; border-radius:50%; border:2px solid var(--lock); margin-top:3px}
+.opt.sel .dot{border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 4px var(--card2)}
+.opt .tx{flex:1; font-size:16px}
+.mirror{display:none; margin-top:8px; padding:10px 12px; border-left:3px solid var(--gold);
+background:rgba(217,179,106,.07); border-radius:0 10px 10px 0; font-size:15px; font-style:italic; color:var(--gold2)}
+.mirror.show{display:block}
+/* аудио */
+.audio{display:flex; align-items:center; gap:14px}
+.playbtn{flex:0 0 62px; height:62px; border-radius:50%; background:linear-gradient(135deg, var(--accent), #C95A1D);
+border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0}
+.playbtn svg{width:26px; height:26px; fill:#FFF7EC}
+.track{flex:1}
+.ttl-audio{font-family:'Playfair Display', Georgia, serif; font-size:16px; margin-bottom:6px}
+.bar{height:5px; background:var(--card2); border-radius:3px; overflow:hidden}
+.bar .fill{height:100%; width:0%; background:var(--accent); border-radius:3px}
+.time{font-size:13px; color:var(--muted); margin-top:5px}
+/* практика */
+.pair{margin:10px 0}
+.pair label{display:block; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted)}
+/* savebar */
+.savebar{position:fixed; left:0; right:0; bottom:0; z-index:50; transform:translateY(110%);
+transition:transform .3s ease; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); pointer-events:none}
+.savebar.show{transform:translateY(0); pointer-events:auto}
+.savebar .inner{max-width:620px; margin:0 auto; background:var(--card2); border:1px solid var(--gold);
+border-radius:14px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px}
+.savebar button{background:var(--accent); border:none; color:#FFF7EC; border-radius:10px;
+padding:10px 20px; font-family:'PT Serif', Georgia, serif; font-size:15px; cursor:pointer}
+.savebar span{font-size:14px; color:var(--muted)}
+/* финал */
+.mapchain{margin:6px 0 4px}
+.frag{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0}
+.frag .cap{font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold)}
+.arrow{color:var(--accent); text-align:center; font-size:20px; line-height:1; margin:2px 0}
+.links{display:flex; flex-direction:column; gap:10px; margin-top:6px}
+.links a{display:block; background:var(--card2); border:1px solid var(--line); border-radius:12px;
+padding:13px 16px; color:var(--ink); text-decoration:none; font-size:16px}
+.links a:active{border-color:var(--accent)}
+.back{background:none; border:none; color:var(--muted); font-family:'PT Serif', Georgia, serif;
+font-size:14px; cursor:pointer; padding:6px 0; letter-spacing:1px}
+.toast{position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--card2);
+border:1px solid var(--ok); color:var(--ink); border-radius:12px; padding:10px 18px; font-size:15px;
+opacity:0; transition:opacity .3s; z-index:60; pointer-events:none; max-width:88%}
+.toast.show{opacity:1}
+.chip{display:inline-block; font-size:13px; color:var(--gold2); border:1px solid var(--gold);
+border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="diamonds">✦ ✦ ✦</div>
+
+<section id="scr-title" class="screen on">
+  <div class="cover">
+    <h1>Разрываем<br>сценарий</h1>
+    <div class="sub">Расследование твоих денежных сценариев за 5 дней</div>
+    <div class="chainwrap" id="coverchain"></div>
+    <div class="price">Бесплатно — первые 3 дня</div>
+  </div>
+  <div class="card">
+    <h3>Кто проводит следствие</h3>
+    <p>Привет! Я Анна. Когда я сама впервые увидела свой денежный сценарий, я не бросилась «всё менять». Я сначала выдохнула: «Ага, вот откуда эта спешка, вот откуда чувство, что я должна заслужить». И только потом начала мягко ставить новые опоры.</p>
+    <p>Здесь то же самое: ты не «проходишь уроки» — ты идёшь по следу и в конце находишь главную улику: <b>свой сценарий</b>. А потом — рвёшь цепь, которая его держит.</p>
+  </div>
+  <div class="card">
+    <h3>Как устроена игра</h3>
+    <p>• Каждый день — 7–10 минут: голосовое вступление, зеркало-опрос и маленькая практика-улика.</p>
+    <p>• Дни открываются по одному: день 1–3 открыты сразу, финальные — ключом после короткого боя за себя.</p>
+    <p>• Всё, что ты пишешь, сохраняется на твоём устройстве — это только твоё.</p>
+  </div>
+  <div class="card">
+    <h3>Как тебя звать</h3>
+    <label class="fld" for="inp-name">Имя или как тебе удобно</label>
+    <input type="text" id="inp-name" placeholder="Например: Наташа" maxlength="30">
+    <label class="fld">Как ты сейчас чувствуешь свои деньги? 0 — «во тьме», 10 — «светло и спокойно»</label>
+    <div class="scale" id="scale-before"></div>
+    <button class="btn" id="btn-start">Начать расследование</button>
+  </div>
+</section>
+
+<section id="scr-map" class="screen">
+  <h1 id="map-title">Дело о деньгах</h1>
+  <div class="sub" id="map-sub">Карта следствия · 5 дней</div>
+  <div class="card">
+    <div class="chainwrap" id="mapchain" style="width:100%"></div>
+    <div class="note" id="chain-note" style="text-align:center"></div>
+  </div>
+  <div class="path" id="path"></div>
+  <button class="btn ghost" id="btn-reset">Начать следствие заново</button>
+</section>
+
+<section id="scr-day" class="screen">
+  <button class="back" id="btn-back">&larr; К карте следствия</button>
+  <h1 id="day-title"></h1>
+  <div class="sub" id="day-sub"></div>
+  <div id="day-content"></div>
+</section>
+
+<section id="scr-pay" class="screen">
+  <button class="back" id="btn-back-pay">&larr; К карте следствия</button>
+  <div class="cover">
+    <h1>Ключ<br>к финалу</h1>
+    <div class="sub">Цепь почти разорвана. Осталось два дня</div>
+    <div class="chainwrap" id="paychain"></div>
+  </div>
+  <div class="card">
+    <h3>Что внутри</h3>
+    <p>• <b>День 4.</b> Инструменты: бюджет, цели и «деньги на себя» — практикум с планом на 30 дней.</p>
+    <p>• <b>День 5.</b> Как не откатиться: план поддержки и первые признаки старого сценария.</p>
+    <p>• <b>Финал.</b> Твоя карта сценария — целиком, из твоих же улик — и закрепление результата.</p>
+  </div>
+  <div class="card">
+    <h3>Ключ за 199 ₽</h3>
+    <p>Три бесплатных дня уже показали, как это работает. Дальше — закрепить: сумма небольшая, а деньгами ты голосуешь за себя.</p>
+    <a class="btn" id="btn-pay" href="#">Открыть дни 4–5 и финал · 199 ₽</a>
+    <div class="hr"></div>
+    <label class="fld" for="inp-code">Уже оплатила? Введи ключ из письма после оплаты</label>
+    <input type="text" id="inp-code" placeholder="Например: SVOBODA" style="text-transform:uppercase">
+    <button class="btn ghost" id="btn-code">Открыть по ключу</button>
+  </div>
+</section>
+
+<section id="scr-finale" class="screen">
+  <div class="cover">
+    <h1>Карта<br>сценария</h1>
+    <div class="sub">Финал · цепь разорвана</div>
+    <div class="chainwrap" id="finchain"></div>
+  </div>
+  <div class="card">
+    <h3>Что ты нашла за 5 дней</h3>
+    <div id="finmap"></div>
+  </div>
+  <div class="card">
+    <h3>Шкала «до» и «после»</h3>
+    <label class="fld">А сейчас? Как ты чувствуешь свои деньги — 0–10</label>
+    <div class="scale" id="scale-after"></div>
+    <div class="note" id="scale-note" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h3>Куда дальше</h3>
+    <div class="links">
+      <a id="link-channel" href="#" target="_blank">✦ Мой открытый канал — продолжение там</a>
+      <a id="link-diary" href="https://t.me/moi_dnevnik_anita_bot/app" target="_blank">📓 Приложение «Мой дневник» — записывай новые состояния</a>
+    </div>
+  </div>
+  <button class="btn ghost" id="btn-fin-map">&larr; Вернуться к карте</button>
+</section>
+
+</div>
+
+<div class="savebar" id="savebar"><div class="inner">
+  <span>Изменения не сохранены</span><button id="btn-save">Сохранить ✦</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+
+/* ================= ДАННЫЕ КУРСА ================= */
+/* ССЫЛКИ — ВПИСАТЬ ПЕРЕД ДЕПЛОЕМ */
+var CONFIG = {
+  channelUrl: '',            // ссылка на открытый канал, например https://t.me/имя_канала
+  payUrl: '',                // ссылка на товар Lava за 199 ₽
+  accessCode: 'SVOBODA',     // ключ, который получает покупатель после оплаты
+  payPrice: 199
+};
+
+var AUDIO_DIR = 'audio/';
+
+var DAYS = [
+ {n:1, title:'День 1 · След ведёт в детство', tag:'Как формируются денежные сценарии',
+  audio:'day1.mp3',
+  lead:'Сценарий закладывается раньше, чем ты впервые держишь деньги в руках: в фразах родителей, в том, как дома говорили о тратах и страхе. Тогда он был защитой. Сегодня он — автопилот, который принимает решения за тебя.',
+  polls:[
+   {q:'Какая фраза чаще всего звучала в твоей семье про деньги?', o:[
+    ['Деньги достаются тяжёлым трудом','Сценарий «заслужить»: без пота всё ощущается как воровство'],
+    ['Главное — стабильность, а не доход','Установка безопасности: рост = риск, поэтому доход держится на плато'],
+    ['На себя тратить — это лишнее','Дефицит «на себя»: деньги копятся, но тратить их на себя страшно'],
+    ['Деньги приходят и уходят, не стоит переживать','Сценарий «утечки»: бессознательно тратится всё, что пришло'],
+    ['Деньги — это свобода и возможности','Здоровая опора. Проверь: не боишься ли ты её удерживать'],
+    ['Не помню, про деньги не говорили','Молчание тоже сценарий: деньги — запретная тема, о них не думают вслух']
+   ]},
+   {q:'Что ты чувствуешь, когда тратишь деньги на себя?', o:[
+    ['Вину и неловкость','Вина = установка «на себя тратить нельзя»: радость крадётся по-тихому'],
+    ['Радость и удовлетворение','Здоровая опора — её мы и будем укреплять'],
+    ['Равнодушие','Отключение: траты на себя не доходят до чувств. А хочется ли тебе вообще?'],
+    ['Страх, что не хватит на важное','Сценарий «всё рухнет»: тревога живёт даже при достатке'],
+    ['Гордость, что могу себе позволить','Опора самоценности — это то, что делает финал доступным'],
+    ['Смесь вины и радости','Переходное состояние: новое уже живёт, старое ещё громче']
+   ]},
+   {q:'Какой сценарий лучше всего описывает твой подход к доходу?', o:[
+    ['Чем больше работаю, тем больше зарабатываю','Обмен времени на деньги: потолок = твои часы и силы'],
+    ['Стабильность важнее роста','Безопасность как якорь: рост ощущается угрозой'],
+    ['Доход должен расти без увеличения нагрузки','Уже не «больше часов», а «умнее» — хорошая точка старта'],
+    ['Главное — не уйти в минус','Сценарий выживания: мозг защищает от потери, а не строит рост'],
+    ['Доход — это результат системы, а не часов','Мышление системы: на этом строится новый сценарий'],
+    ['Не задумывалась об этом','Автопилот: решения о доходе принимает не ты, а привычка']
+   ]},
+   {q:'Как ты обычно реагируешь на внезапный доход?', o:[
+    ['Сразу закрываю долги или откладываю','Деньги проходят сквозь: доход уходит в прошлое, а не в будущее'],
+    ['Трачу на себя, чтобы «порадовать»','Компенсация: награда за терпение — и снова ноль'],
+    ['Делю между долгами, накоплениями и тратами','Уже система. Уточни доли: есть ли среди них «я»?'],
+    ['Боюсь тратить, держу «на всякий случай»','Страх потери: деньги заморожены и не работают'],
+    ['Вкладываю в обучение или инструменты для роста','Инвестиционное мышление: сильная опора'],
+    ['Трачу на близких, себе почти ничего не остаётся','Сценарий «я последняя»: щедрость другим, дефицит себе']
+   ]},
+   {q:'Какой из этих сценариев ты замечаешь у себя годами?', o:[
+    ['Всё время работаю, а денег на себя нет','«Беличье колесо»: усилия есть, маршрута нет'],
+    ['Доход растёт, но траты растут быстрее','Инфляция образа жизни: доход догоняет статус, а не цель'],
+    ['Боюсь просить повышение или поднимать цену','Сценарий самоценности: твоя цена = прошлая цена'],
+    ['Деньги есть, но я не чувствую безопасности','Это уже про внутренний уровень, а не про цифры'],
+    ['Не умею планировать, живу от зарплаты до зарплаты','Планирование не было выучено — а оно учится'],
+    ['Постоянно ищу «быстрые деньги»','Погоня: мозг ищет дупло, а не систему']
+   ]}
+  ],
+  practice:{type:'pairs', count:7, a:'Фраза из детства', b:'Как проявляется сейчас',
+   hint:'Выпиши 5–7 фраз о деньгах, которые ты слышала в детстве или юности — от родителей, родственников, учителей. Напротив каждой отметь, как она проявляется в твоих текущих финансовых решениях. Например: «Деньги достаются тяжёлым трудом» → беру много задач, не повышаю ставку.',
+   extra:{label:'1–2 установки, которые сильнее всего влияют на твой доход и траты', key:'d1_set', ph:''},
+   title:'Практика · Выпиши фразы'}
+ },
+ {n:2, title:'День 2 · Улики и паттерны', tag:'Распознаём свой сценарий',
+  audio:'day2.mp3',
+  lead:'Сценарий виден не в словах, а в повторяющихся решениях. Сегодня ты собираешь денежный портрет за три года: где ты всегда делаешь одно и то же — и какой страх или установка стоят за этим.',
+  polls:[
+   {q:'Как ты обычно принимаешь решение о крупной покупке?', o:[
+    ['Долго собираю информацию, боюсь ошибиться','Анализ вместо решения: страх ошибки дороже цены покупки'],
+    ['Решаю импульсивно, потом сомневаюсь','Импульс: решение принимает эмоция, бюджет узнаёт потом'],
+    ['Считаю бюджет и риски, решаю системно','Сильная привычка — почти новый сценарий'],
+    ['Спрашиваю мнение близких','Передача решения: за спиной — «взрослый», а не ты'],
+    ['Откладываю, пока не станет «критично нужно»','Кризисный сценарий: решения принимают обстоятельства'],
+    ['Делаю, если «есть свободные деньги»','Сценарий «остатка»: сначала всё остальное, я — потом']
+   ]},
+   {q:'Что для тебя важнее в работе?', o:[
+    ['Стабильность и предсказуемость','Предсказуемость = безопасность: рост держится на расстоянии'],
+    ['Высокий доход, даже если нестабильно','Смелость есть. Проверь, есть ли система под ней'],
+    ['Свобода и гибкость графика','Свобода как ценность. Как она конвертируется в доход?'],
+    ['Признание и статус','Статус мотивирует — и требует содержания, которое страдает первым'],
+    ['Возможность развиваться и учиться','Рост как топливо: подкрепи его денежными метриками'],
+    ['Баланс дохода, свободы и стабильности','Зрелая позиция — она и есть цель курса']
+   ]},
+   {q:'Как ты относишься к кредитам?', o:[
+    ['Избегаю любой ценой','Иногда здорово, иногда — избегание решений, а не кредитов'],
+    ['Только для крупных инвестиций','Взрослая стратегия: кредит как инструмент, а не костыль'],
+    ['Беру, если «очень нужно»','Решения в режиме торможения: «нужно» часто = эмоция'],
+    ['Пользуюсь регулярно, это часть плана','Уверенное управление — главное, чтобы план был твоим'],
+    ['Не задумываюсь, беру, когда предлагают','Автопилот в кредитах — частый источник «вечно долга»'],
+    ['Нормально, если платёж комфортный','Разумный фильтр: платёж не должен съедать свободу']
+   ]},
+   {q:'Как ты планируешь бюджет?', o:[
+    ['В голове, без записей','Счёт в голове всегда оптимистичнее реальности'],
+    ['В заметках или таблице','Уже ведёшь — осталось сверяться регулярно'],
+    ['В специальном приложении','Техника на твоей стороне'],
+    ['Не планирую, живу по факту','Сценарий «потока»: деньги приходят и уходят без тебя'],
+    ['Планирую, но не придерживаюсь','План без якорей: начни с одной фиксации в неделю'],
+    ['Строго следую плану и корректирую','Это то, что закрепим в дне 4']
+   ]},
+   {q:'Какой из этих паттернов ты замечала в последние годы?', o:[
+    ['Всё время догоняю: долги, траты, обязательства','Сценарий долга: цикл замыкается не на доход, а на привычку'],
+    ['Доход растёт, но не чувствую прогресса','Рост без накопления: деньги не становятся опорой'],
+    ['Трачу на других, себе почти не остаётся','Сценарий «я последняя»: вернуть себя в бюджет — ключ дня 4'],
+    ['Боюсь инвестировать или пробовать новое','Страх ошибки блокирует и рост, и накопление'],
+    ['Ищу способы заработать, но не вижу результата','Много входов, ни одной системы'],
+    ['Не вижу связи между усилиями и доходом','Усилия не конвертируются. Проверь, куда смотрит твоя цена']
+   ]}
+  ],
+  practice:{type:'pairs', count:4, a:'Повторяющееся решение', b:'Установка или страх за ним',
+   hint:'Составь «денежный портрет» за последние 3 года: зафиксируй 3–4 повторяющихся решения. Например: «каждый год беру кредит на отпуск», «не прошу повышение», «трачу премию на подарки».',
+   extra:{label:'1–2 паттерна, которые сильнее всего мешают откладывать на себя или увеличивать доход', key:'d2_pat', ph:''},
+   title:'Практика · Денежный портрет'}
+ },
+ {n:3, title:'День 3 · Разрыв', tag:'Как выстроить новый сценарий',
+  audio:'day3.mp3',
+  lead:'Разрыв начинается не с силы, а с маленького выбора. Сегодня ты выбираешь одно ключевое изменение на ближайший месяц и расписываешь его на три маленьких шага — до того уровня, где шаг уже невозможно «не сделать».',
+  polls:[
+   {q:'Что для тебя будет первым шагом к изменению сценария?', o:[
+    ['Пересмотреть отношение к тратам на себя','Вернуть себя в бюджет — часто самый сильный разрыв'],
+    ['Начать вести бюджет и отслеживать расходы','Видимость = контроль: первые цифры уже меняют сценарий'],
+    ['Повысить стоимость своих услуг или попросить повышение','Прямая атака на самоценность — и самый быстрый рост'],
+    ['Создать подушку безопасности','Опора безопасности снижает тревогу и импульсы'],
+    ['Инвестировать в обучение или инструменты','Вложение в себя расширяет потолок'],
+    ['Перестать брать кредиты и закрыть долги','Освобождение от прошлого открывает будущее']
+   ]},
+   {q:'Что чаще всего мешает менять финансовые привычки?', o:[
+    ['Страх перемен и неизвестности','Мозг выбирает знакомый дефицит против незнакомого роста'],
+    ['Привычка действовать по-старому','Автопилот побеждается маленькими повторами, а не силой воли'],
+    ['Отсутствие чёткого плана','План появится в дне 4 — это решаемо'],
+    ['Давление окружения или семейные установки','Ты не обязана голосовать за чужой план'],
+    ['Нехватка времени и сил','Минимальные шаги по 10 минут — масштаб потом'],
+    ['Сомнения в своих силах','Доказательства собираются маленькими победами']
+   ]},
+   {q:'Какой из этих подходов готова попробовать в ближайший месяц?', o:[
+    ['Выделять фиксированную сумму на себя каждую неделю','«Деньги на себя» — ядро нового сценария'],
+    ['Вести учёт доходов и расходов 30 дней','30 дней наблюдения дают карту привычек'],
+    ['Подготовить и отправить письмо о повышении','Смелый шаг: подготовим его структурой, а не храбростью'],
+    ['Отказаться от одной «пустой» траты','Одна трата в неделю = до 4 побед в месяц'],
+    ['Начать откладывать 5–10% от дохода','Автоматика важнее размера: сначала привычка, потом сумма'],
+    ['Пройти обучение по финансовой грамотности','Развитие умножает всё остальное']
+   ]},
+   {q:'Как будешь отслеживать прогресс?', o:[
+    ['Вести дневник изменений и отмечать победы','Заметное = закреплённое: мозг верит тому, что видит'],
+    ['Ставить ежемесячные цели и сверяться','Цели с датами превращаются в маршрут'],
+    ['Делиться прогрессом с близким человеком','Поддержка извне снижает риск отката'],
+    ['Использовать приложение для учёта финансов','Техника делает счёт честным'],
+    ['Сравнивать показатели «до» и «после»','Числа убеждают сильнее чувств'],
+    ['Действовать по ощущениям','Ощущения меняются медленнее фактов: добавь одну метрику']
+   ]},
+   {q:'Какой результат хочешь получить через 3 месяца?', o:[
+    ['Чувствовать себя спокойнее в отношении денег','Спокойствие — первый признак, что сценарий сдвинулся'],
+    ['Начать откладывать на себя и свои цели','«Деньги на себя» = доказательство новой ценности «я важна»'],
+    ['Увеличить доход на 10–30%','Реалистичная цель системного роста'],
+    ['Закрыть мелкие долги или кредиты','Лёгкость уже в первый месяц'],
+    ['Научиться планировать бюджет','Навык, который останется навсегда'],
+    ['Перестать испытывать вину за траты на себя','Вина уходит, когда траты на себя — план, а не кража']
+   ]}
+  ],
+  practice:{type:'plan3',
+   hint:'Выбери 1 ключевое изменение, которое внедришь в ближайший месяц. Например: «каждую неделю выделяю 3 000 ₽ на себя» или «отказываюсь от одной импульсивной покупки в неделю».',
+   steps:'3 маленьких шага для реализации — и сроки',
+   metric:'Метрика успеха. Например: «через 4 недели у меня 12 000 ₽ на себя»',
+   title:'Практика · Разрыв'}
+ },
+ {n:4, title:'День 4 · Инструменты', tag:'Бюджет, цели и «деньги на себя»',
+  audio:'day4.mp3', locked:true,
+  lead:'Мышление закрепляется инструментами. Сегодня — простой план на 30 дней: распределение дохода, фиксированные «деньги на себя» и 1–2 цели с шагами и сроками.',
+  polls:[
+   {q:'Какой подход к распределению дохода тебе ближе?', o:[
+    ['50/30/20 — нужное / желания / накопления','Классика: баланс, с которого удобно стартовать'],
+    ['70/20/10 — траты / накопления / инвестиции','Мягкая версия: меньше будущего, легче старт'],
+    ['По приоритетам: долги, потом накопления','Строгая, но рабочая очередь'],
+    ['По остаточному принципу','Сценарий «остатка» — именно его мы и переписываем'],
+    ['Не распределяю, живу по факту','Распределение — первый инструмент дня 4: начни с любого правила']
+   ]},
+   {q:'Как ты обычно ставишь финансовые цели?', o:[
+    ['В голове, без конкретики','Цель без строки живёт один вечер'],
+    ['Пишу цель и срок, но без плана','Полдела: добавь первый шаг и дату'],
+    ['SMART: конкретная, измеримая, с дедлайном','Профессиональный уровень — останется только соблюдать'],
+    ['Делю большую цель на маленькие шаги','Именно то, что делаем в этом курсе'],
+    ['Ставлю цели, но не отслеживаю прогресс','Цели без сверки — мечты: добавь еженедельный чек'],
+    ['Не ставлю, действую по обстоятельствам','Обстоятельства диктуют тем, у кого нет своего плана']
+   ]},
+   {q:'Что сложнее всего в планировании бюджета?', o:[
+    ['Учитывать все доходы и расходы','Учитывай крупное: 80% денег дают 20% статей'],
+    ['Откладывать деньги регулярно','Автоплатёж решает: откладывай до, а не после'],
+    ['Не тратить накопления на текущее','Отдельный счёт без карты решает 80% соблазнов'],
+    ['Согласовывать бюджет с семьёй','Общий разговор о целях — уже шаг к новому сценарию'],
+    ['Придерживаться плана, когда меняется','Гибкость: корректируй сумму, не отменяй привычку'],
+    ['Видеть прогресс и не терять мотивацию','Отмечай недели: прогресс любит, чтобы его замечали']
+   ]},
+   {q:'Какой инструмент готова использовать?', o:[
+    ['Таблица или приложение для учёта','Выбери один и живи с ним 30 дней'],
+    ['Правило распределения дохода','Правило не обязано быть идеальным — оно обязано быть твоим'],
+    ['Еженедельный «финансовый чек-ап»','15 минут в неделю держат систему живой'],
+    ['Отдельный счёт или конверт «на себя»','Мощный ход: деньги на себя получают адрес'],
+    ['Список целей с шагами и сроками','Цели со сроками — маршрут вместо тумана'],
+    ['Действую интуитивно','Интуиция хороша на старте, но закрепляется числом']
+   ]},
+   {q:'Что достижимо за ближайшие 30 дней?', o:[
+    ['Начать вести учёт доходов и расходов','Самое простое и самое революционное'],
+    ['Фиксированная сумма на себя каждую неделю','Достаточно маленькой суммы — привычка важнее размера'],
+    ['Закрыть один небольшой долг','Один закрытый долг меняет ощущение контроля'],
+    ['Отложить 5–10% от дохода','Автоплатёж в день зарплаты'],
+    ['Поставить 1–3 цели с планом','План с шагами и сроками — сделаем в практике дня'],
+    ['Перестать брать новые кредиты','Пауза 48 часов перед каждым новым долгом']
+   ]}
+  ],
+  practice:{type:'plan30',
+   hint:'Создай простой план на 30 дней. Зафиксируй его здесь — и отметь первый шаг, который сделаешь завтра.',
+   title:'Практика · План на 30 дней'}
+ },
+ {n:5, title:'День 5 · Новая норма', tag:'Как не откатиться назад',
+  audio:'day5.mp3', locked:true,
+  lead:'Откат — это не провал, а сигнал. Сегодня ты собираешь «план поддержки» на 30 дней: кто и что тебя держит, как замечать первые признаки старого сценария и что делать в первую неделю после курса.',
+  polls:[
+   {q:'Что чаще всего возвращает к старым денежным привычкам?', o:[
+    ['Стресс и эмоциональное выгорание','Стресс возвращает старое: поэтому план поддержки начинается с отдыха'],
+    ['Давление окружения или семейные установки','Проговори новые правила близким — иначе их будут игнорировать'],
+    ['Неожиданные траты или форс-мажоры','Подушка и запас в плане — страховка сценария'],
+    ['Отсутствие быстрых результатов','Проверяй процесс, а не только результат: неделя учёта — уже победа'],
+    ['Привычка действовать «на автомате»','Старый автопилот включается в спешке: замедлись в точках траты'],
+    ['Сомнения в правильности нового подхода','Сомнения снижает дневник побед — начни с трёх']
+   ]},
+   {q:'Какой способ поддержки готова использовать?', o:[
+    ['Вести дневник изменений и отмечать победы','Веди победы прямо в дневнике — он для этого и создан'],
+    ['Делиться прогрессом с близким человеком','Свидетель прогресса удваивает шансы'],
+    ['Еженедельные мини-цели и сверка','Маленькие цели держат движение без героизма'],
+    ['Приложение для учёта и напоминаний','Напоминания снимают нагрузку с памяти'],
+    ['Регулярные «финансовые чек-апы»','Регулярность сильнее интенсивности'],
+    ['Действовать самостоятельно','Можно и так — только запиши точки сверки']
+   ]},
+   {q:'Как будешь замечать первые признаки отката?', o:[
+    ['По увеличению импульсивных трат','Импульс — первый звонок: пауза 24 часа перед покупкой'],
+    ['По падению накоплений или росту долгов','Смотри на динамику недель, а не дней'],
+    ['По возвращению старых мыслей и установок','Замеченная мысль — уже не автопилот: проговаривай вслух'],
+    ['По чувству вины за траты на себя','Вина возвращается первой: перечитывай новую установку'],
+    ['По отсутствию прогресса в целях','Уменьшай шаг, не отменяй цель'],
+    ['По нагрузке без роста дохода','Сценарий «больше труда»: проверь цену своих часов']
+   ]},
+   {q:'Что сделаешь в первую неделю после курса?', o:[
+    ['Проведу «финансовый чек-ап» по плану','Свежий план ещё жив — сверись, пока не стёрся'],
+    ['Обновлю финансовые цели и шаги','Цели после курса виднее: зафиксируй их письменно'],
+    ['Перепишу 1–2 старые установки','Возьми их из дня 1 — их время пришло'],
+    ['Проверю накопления и траты на себя','Первые цифры новой жизни'],
+    ['Поговорю о целях с близким человеком','Сказанное вслух исполняется чаще'],
+    ['Буду действовать по ощущениям','Добавь хотя бы один чек: будущего хочется видеть']
+   ]},
+   {q:'Какой результат закрепить как новую норму?', o:[
+    ['Регулярно откладывать 5–10% от дохода','Пусть живёт автоплатёжем'],
+    ['Фиксированная сумма на себя каждую неделю','Неприкосновенно: это не трата, это инвестиция в себя'],
+    ['Вести учёт доходов и расходов','15 минут в неделю достаточно'],
+    ['Ставить цели и отслеживать прогресс','Сверка раз в месяц — и маршрут работает'],
+    ['Не брать новые кредиты без плана','Кредит — только с расчётом и паузой'],
+    ['Чувствовать себя спокойнее в отношении денег','Это и есть признак нового сценария']
+   ]}
+  ],
+  practice:{type:'pairs', count:4, a:'Действие поддержки', b:'Дата и время',
+   hint:'Составь «план поддержки» на 30 дней: 3–4 действия, которые помогут не откатиться. Например: «каждую неделю проверяю бюджет», «перечитываю новые установки», «делюсь прогрессом с подругой».',
+   extra:{label:'Первый шаг, который сделаешь завтра', key:'d5_first', ph:''},
+   title:'Практика · План поддержки'}
+ }
+];
+
+var FIN_AUDIO = 'finale.mp3';
+var FIN_LEAD = 'Ты дошла до конца — и это уже результат. Потому что увидеть свой сценарий — значит перестать быть у него в заложниках. Дальше всё будет работать иначе: не через силу, а через осознанный выбор. Соберём карту — и закрепим новые опоры.';
+
+/* ================= ЛОГИКА ================= */
+var tg = window.Telegram && Telegram.WebApp;
+if(tg){ try{ tg.expand(); tg.setBackgroundColor('#16181D'); tg.setHeaderColor('#16181D'); }catch(e){} }
+
+function $(id){ return document.getElementById(id); }
+var SKEY = 'ds_scenario_v1';
+var S = {name:'', before:0, after:0, done:{}, unlocked:false};
+try{ var raw = localStorage.getItem(SKEY); if(raw){ var j = JSON.parse(raw); for(var k in j){ S[k]=j[k]; } } }catch(e){}
+function save(){ try{ localStorage.setItem(SKEY, JSON.stringify(S)); }catch(e){} }
+function haptic(){ try{ if(tg&&tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
+
+/* ---------- цепь ---------- */
+function chainSVG(broken, total){
+  var w = total*36+24, s = '<svg width="'+w+'" height="44" viewBox="0 0 '+w+' 44" fill="none">';
+  for(var i=0;i<total;i++){
+    var cx = i*36+20, cy = 22, col = (i<broken) ? 'var(--accent)' : 'var(--line)';
+    s += '<g transform="translate('+cx+' '+cy+') rotate('+(i%2?90:0)+')">';
+    if(i<broken){
+      s += '<path d="M -9 -8 A 12 8 0 0 1 -9 8" stroke="'+col+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+      s += '<path d="M 9 -8 A 12 8 0 0 0 9 8" stroke="'+col+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+    }else{
+      s += '<ellipse rx="13" ry="8.5" stroke="'+col+'" stroke-width="3.4" fill="none"/>';
+    }
+    s += '</g>';
+  }
+  return s+'</svg>';
+}
+
+/* ---------- состояние дня ---------- */
+function isDone(n){ return S.done[n] && S.done[n].practice; }
+function isOpen(n){
+  if(isDone(n)) return true;
+  if(n<=3) return true;
+  return S.unlocked && (n===4 || n===5);
+}
+function dayProg(n){
+  var d = S.done[n] || {}; var polls = d.polls||{};
+  var total = DAYS[n-1].polls.length, answered = 0;
+  for(var i=0;i<total;i++){ if(polls[i]!==undefined) answered++; }
+  return {audio:!!d.audio, answered:answered, total:total, practice:isDone(n)};
+}
+
+/* ---------- экраны ---------- */
+function show(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); });
+  $(id).classList.add('on');
+  window.scrollTo(0,0);
+}
+
+/* ---------- титул ---------- */
+function buildScale(id, get, set){
+  var box = $(id); box.innerHTML='';
+  for(var v=0; v<=10; v++){
+    (function(v){
+      var b = document.createElement('button'); b.textContent = v;
+      if(get()===v) b.classList.add('sel');
+      b.onclick = function(){ set(v); box.querySelectorAll('button').forEach(function(x){x.classList.remove('sel')}); b.classList.add('sel'); haptic(); };
+      box.appendChild(b);
+    })(v);
+  }
+}
+buildScale('scale-before', function(){ return S.before; }, function(v){ S.before=v; save(); });
+
+$('btn-start').onclick = function(){
+  S.name = $('inp-name').value.trim().slice(0,30);
+  save(); renderMap(); show('scr-map'); haptic();
+};
+
+/* ---------- карта ---------- */
+function renderMap(){
+  var done = 0; for(var n=1;n<=5;n++){ if(isDone(n)) done++; }
+  $('mapchain').innerHTML = chainSVG(done, 6);
+  $('chain-note').textContent = done===0 ? 'Цепь цела. Каждый разорванный узел — один прожитый день' :
+    (done<6 ? 'Разорвано узлов: '+done+' из 6' : 'Цепь разорвана полностью — дело закрыто');
+  $('map-title').textContent = S.name ? 'Дело о деньгах · '+S.name : 'Дело о деньгах';
+  var path = $('path'); path.innerHTML='';
+  var sum = done===6;
+  DAYS.forEach(function(d){
+    var n = d.n, p = dayProg(n);
+    var locked = !isOpen(n);
+    var el = document.createElement('div');
+    el.className = 'node ' + (isDone(n)?'done':(locked?'locked':(p.audio||p.answered||p.practice?'open':'open')));
+    if(!locked) el.classList.add('open');
+    var steps = [];
+    if(p.audio) steps.push('вступление прослушано');
+    if(p.answered) steps.push('зеркало '+p.answered+'/'+p.total);
+    if(p.practice) steps.push('улика собрана');
+    el.innerHTML = '<div class="rail"></div><div class="mark">'+iconFor(n, locked)+'</div>'+
+      '<div class="body"><div class="ttl">'+d.title+'</div><div class="dsc">'+d.tag+'</div>'+
+      (steps.length? '<div class="steps">'+steps.join(' · ')+'</div>' : (locked? '<div class="steps">под замком</div>':''))+'</div>';
+    el.onclick = function(){
+      if(locked){ show('scr-pay'); return; }
+      renderDay(n); show('scr-day');
+    };
+    path.appendChild(el);
+  });
+}
+function iconFor(n, locked){
+  if(isDone(n)) return '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5 L8.5 15 L16 5.5" stroke="var(--ok)" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
+  if(locked) return '<svg width="18" height="18" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2" stroke="var(--lock)" stroke-width="2" fill="none"/><path d="M7 9 V6.5 a3 3 0 0 1 6 0 V9" stroke="var(--lock)" stroke-width="2" fill="none"/></svg>';
+  return '<svg width="18" height="18" viewBox="0 0 20 20"><path d="M7 5 L15 10 L7 15 Z" stroke="var(--accent)" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>';
+}
+
+/* ---------- день ---------- */
+var curDay = 0, pending = {};
+function persist(){
+  var savebar = $('savebar'); savebar.classList.add('show');
+}
+function markField(el){
+  el.addEventListener('input', persist);
+}
+function collectFields(n){
+  var d = S.done[n] = S.done[n] || {polls:{}};
+  d.fields = d.fields || {};
+  document.querySelectorAll('#day-content textarea[data-f]').forEach(function(t){
+    var f = t.getAttribute('data-f');
+    var parts = f.split('_');
+    if(parts[0]==='p'){ d.fields[f] = t.value; }
+    else { d.fields[f] = t.value; }
+  });
+  d.practice = true; d.at = Date.now();
+  save(); haptic();
+}
+
+function renderDay(n){
+  curDay = n; pending = {};
+  var d = DAYS[n-1], p = dayProg(n);
+  $('day-title').textContent = d.title;
+  $('day-sub').textContent = d.tag;
+  var c = $('day-content'); c.innerHTML='';
+
+  /* вступление */
+  var a = document.createElement('div'); a.className='card';
+  a.innerHTML = '<h3>Вступление · голос</h3><div class="audio">'+
+    '<button class="playbtn" id="play-'+n+'"><svg id="ic-'+n+'" viewBox="0 0 24 24"><path d="M8 5 L19 12 L8 19 Z"/></svg></button>'+
+    '<div class="track"><div class="ttl-audio">Слушай, прежде чем начать</div>'+
+    '<div class="bar"><div class="fill" id="fill-'+n+'"></div></div>'+
+    '<div class="time" id="time-'+n+'">0:00</div></div></div>'+
+    '<p class="lead" style="margin-top:12px">'+d.lead+'</p>';
+  c.appendChild(a);
+  var ad = document.createElement('audio'); ad.id='aud-'+n;
+  ad.src = AUDIO_DIR + d.audio; ad.preload='none'; c.appendChild(ad);
+  ad.addEventListener('error', function(){
+    var tm = $('time-'+n); if(tm) tm.textContent = 'Запись ещё не загружена — добавь файл '+AUDIO_DIR+d.audio;
+  });
+  ad.addEventListener('timeupdate', function(){
+    var f = $('fill-'+n), tm = $('time-'+n); if(!f||!tm) return;
+    if(ad.duration){ f.style.width = (ad.currentTime/ad.duration*100)+'%'; tm.textContent = fmt(ad.currentTime)+' / '+fmt(ad.duration); }
+  });
+  ad.addEventListener('ended', function(){ audioDone(n); setIcon(n,'pause'); });
+  $('play-'+n).onclick = function(){
+    var au = $('aud-'+n);
+    if(au.paused){ au.play().then(function(){ audioDone(n); }, function(){}); setIcon(n,'pause'); }
+    else { au.pause(); setIcon(n,'play'); }
+    haptic();
+  };
+
+  /* зеркало-опрос */
+  var pd = S.done[n] = S.done[n] || {polls:{}};
+  d.polls.forEach(function(P, qi){
+    var card = document.createElement('div'); card.className='card';
+    card.innerHTML = '<h3>Зеркало · вопрос '+(qi+1)+'</h3><div class="q">'+P.q+'</div>';
+    P.o.forEach(function(O, oi){
+      var o = document.createElement('div');
+      o.className='opt' + (pd.polls[qi]===oi?' sel':'');
+      o.innerHTML = '<div class="dot"></div><div class="tx">'+O[0]+'</div>';
+      o.onclick = function(){
+        pd.polls[qi]=oi; save(); haptic();
+        card.querySelectorAll('.opt').forEach(function(x){x.classList.remove('sel')});
+        o.classList.add('sel');
+        var m = card.querySelector('.mirror');
+        if(!m){ m = document.createElement('div'); m.className='mirror'; card.appendChild(m); }
+        m.textContent = O[1]; m.classList.add('show');
+      };
+      card.appendChild(o);
+    });
+    if(pd.polls[qi]!==undefined){
+      var m = document.createElement('div'); m.className='mirror show'; m.textContent = P.o[pd.polls[qi]][1];
+      card.appendChild(m);
+    }
+    c.appendChild(card);
+  });
+
+  /* практика */
+  var pr = document.createElement('div'); pr.className='card';
+  pr.innerHTML = '<h3>'+d.practice.title+'</h3><p class="lead">'+d.practice.hint+'</p>';
+  c.appendChild(pr);
+  buildPractice(d, pr);
+
+  var donebtn = document.createElement('button'); donebtn.className='btn'; donebtn.textContent='Сохранить улику';
+  donebtn.onclick = function(){ collectFields(n); toast('Улика собрана ✓'); renderMap(); renderDay(n); window.scrollTo(0, document.body.scrollHeight); };
+  pr.appendChild(donebtn);
+  if(isDone(n)){
+    var nextb = document.createElement('button'); nextb.className='btn ok';
+    nextb.textContent = n===3 ? 'Улика собрана — к ключу' : (n===5 ? 'К финалу' : 'Далее · день '+(n+1));
+    nextb.onclick = function(){
+      if(n===3){ renderPay(); show('scr-pay'); }
+      else if(n===5){ openFinale(); }
+      else { renderDay(n+1); window.scrollTo(0,0); }
+    };
+    pr.appendChild(nextb);
+  }
+  /* восстановить значения полей */
+  document.querySelectorAll('#day-content textarea[data-f]').forEach(function(t){
+    var f = t.getAttribute('data-f');
+    if(pd.fields && pd.fields[f]!==undefined) t.value = pd.fields[f];
+    markField(t);
+  });
+}
+
+function setIcon(n, mode){
+  var ic = $('ic-'+n); if(ic) ic.innerHTML = (mode==='pause') ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<path d="M8 5 L19 12 L8 19 Z"/>';
+}
+function audioDone(n){ S.done[n] = S.done[n]||{polls:{}}; S.done[n].audio = true; save(); }
+function fmt(s){ var m = Math.floor(s/60); var ss = Math.floor(s%60); return m+':'+(ss<10?'0':'')+ss; }
+
+function buildPractice(d, pr){
+  var n = d.n, t = d.practice.type;
+  function ta(f, label, ph){
+    var l = document.createElement('label'); l.className='fld'; l.textContent = label; pr.appendChild(l);
+    var x = document.createElement('textarea'); x.setAttribute('data-f', f);
+    if(ph) x.placeholder = ph; pr.appendChild(x); return x;
+  }
+  if(t==='pairs'){
+    for(var i=1;i<=d.practice.count;i++){
+      var wrap = document.createElement('div'); wrap.className='pair';
+      pr.appendChild(wrap);
+      var l1 = document.createElement('label'); l1.textContent = d.practice.a+' '+i; wrap.appendChild(l1);
+      var ta1 = document.createElement('textarea'); ta1.setAttribute('data-f','p'+n+'_a'+i); ta1.style.minHeight='46px'; wrap.appendChild(ta1);
+      var l2 = document.createElement('label'); l2.textContent = d.practice.b; wrap.appendChild(l2);
+      var ta2 = document.createElement('textarea'); ta2.setAttribute('data-f','p'+n+'_b'+i); ta2.style.minHeight='46px'; wrap.appendChild(ta2);
+    }
+    if(d.practice.extra){ var e = d.practice.extra; ta(e.key, e.label, e.ph); }
+  }
+  if(t==='plan3'){
+    ta('p3_change','Ключевое изменение на месяц','');
+    for(var s=1;s<=3;s++){
+      var w2 = document.createElement('div'); w2.className='pair'; pr.appendChild(w2);
+      var la = document.createElement('label'); la.textContent = 'Шаг '+s; w2.appendChild(la);
+      var x1 = document.createElement('textarea'); x1.setAttribute('data-f','p3_s'+s); x1.style.minHeight='46px'; w2.appendChild(x1);
+      var lb = document.createElement('label'); lb.textContent = 'Срок шага '+s; w2.appendChild(lb);
+      var x2 = document.createElement('textarea'); x2.setAttribute('data-f','p3_t'+s); x2.style.minHeight='46px'; w2.appendChild(x2);
+    }
+    ta('p3_metric', d.practice.metric, '');
+  }
+  if(t==='plan30'){
+    ta('p4_rule','Правило распределения дохода (например, 50/30/20)','');
+    ta('p4_self','Фиксированная сумма на себя','Например: 3 000 ₽ в неделю');
+    ta('p4_g1','Цель 1 · шаги и срок','');
+    ta('p4_g2','Цель 2 · шаги и срок (по желанию)','');
+    ta('p4_first','Первый шаг, который сделаешь завтра','Например: открою отдельный счёт «на себя»');
+  }
+}
+
+/* ---------- paywall ---------- */
+function renderPay(){
+  $('paychain').innerHTML = chainSVG(3,6);
+  var b = $('btn-pay');
+  b.onclick = function(ev){
+    if(!CONFIG.payUrl){ ev.preventDefault(); toast('Оплата скоро откроется — Анна подключает её'); return; }
+    b.href = CONFIG.payUrl;
+  };
+}
+$('btn-code').onclick = function(){
+  var v = $('inp-code').value.trim().toUpperCase();
+  if(v && v === CONFIG.accessCode.toUpperCase()){
+    S.unlocked = true; save(); haptic(); toast('Ключ подошёл. Цепь ждёт ✦');
+    renderDay(4); show('scr-day');
+  } else {
+    toast('Ключ не подошёл. Проверь его в письме после оплаты');
+  }
+};
+
+/* ---------- финал ---------- */
+function openFinale(){
+  $('finchain').innerHTML = chainSVG(6,6);
+  var fm = $('finmap'); fm.innerHTML='';
+  function frag(cap, val){
+    if(!val || !String(val).trim()) return;
+    var f = document.createElement('div'); f.className='frag';
+    var cc = document.createElement('div'); cc.className='cap'; cc.textContent = cap;
+    var vv = document.createElement('div'); vv.style.marginTop='4px'; vv.textContent = val;
+    f.appendChild(cc); f.appendChild(vv); fm.appendChild(f);
+    var ar = document.createElement('div'); ar.className='arrow'; ar.textContent='↓'; fm.appendChild(ar);
+  }
+  var g = function(n, key){ return S.done[n] && S.done[n].fields ? (S.done[n].fields[key]||'') : ''; };
+  frag('Старые установки · день 1', g(1,'d1_set'));
+  frag('Паттерны, которые держали · день 2', g(2,'d2_pat'));
+  frag('Разрыв · день 3', g(3,'p3_change'));
+  frag('Опоры на 30 дней · день 4', g(4,'p4_self'));
+  frag('План поддержки · день 5', g(5,'d5_first'));
+  if(!fm.querySelector('.frag')){
+    var f = document.createElement('div'); f.className='frag';
+    f.textContent = 'Карта соберётся из твоих практик — пройди дни 1–5, и она наполнится сама.';
+    fm.appendChild(f);
+  }
+  /* зеркало днями: выбранные варианты */
+  var chips = [];
+  DAYS.forEach(function(d){
+    var pd = S.done[d.n]||{polls:{}};
+    d.polls.forEach(function(P, qi){
+      if(pd.polls && pd.polls[qi]!==undefined) chips.push(P.o[pd.polls[qi]][0]);
+    });
+  });
+  if(chips.length){
+    var card = document.createElement('div'); card.className='card';
+    card.innerHTML = '<h3>Твоё зеркало · выбранные отражения</h3><div id="chips"></div>';
+    $('scr-finale').insertBefore(card, document.getElementById('scale-note').closest('.card'));
+    var cb = card.querySelector('#chips');
+    chips.forEach(function(ch){ var s=document.createElement('span'); s.className='chip'; s.textContent=ch; cb.appendChild(s); });
+  }
+  buildScale('scale-after', function(){ return S.after; }, function(v){ S.after=v; save(); showScaleNote(); haptic(); });
+  showScaleNote();
+  show('scr-finale');
+}
+function showScaleNote(){
+  var el = $('scale-note');
+  if(S.after){
+    el.textContent = S.before ? 'Было: '+S.before+' → стало: '+S.after+(S.after>S.before?' — ты двигаешься ✦':' — pathways не всегда прямые; это тоже часть пути') : 'Сейчас: '+S.after;
+  } else { el.textContent = 'Отметь число — и увидишь свой сдвиг'; }
+}
+
+/* ---------- кнопки и утилиты ---------- */
+$('btn-back').onclick = function(){ renderMap(); show('scr-map'); };
+$('btn-back-pay').onclick = function(){ renderMap(); show('scr-map'); };
+$('btn-fin-map').onclick = function(){ renderMap(); show('scr-map'); };
+$('btn-save').onclick = function(){
+  if(curDay){ collectFields(curDay); toast('Сохранено ✦'); }
+  $('savebar').classList.remove('show');
+};
+var toastT;
+function toast(txt){
+  var t = $('toast'); t.textContent = txt; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+var resetArmed = false;
+$('btn-reset').onclick = function(){
+  if(!resetArmed){ resetArmed = true; $('btn-reset').textContent = 'Точно начать заново? Нажми ещё раз'; return; }
+  try{ localStorage.removeItem(SKEY); }catch(e){}
+  S = {name:'', before:0, after:0, done:{}, unlocked:false};
+  resetArmed = false; $('btn-reset').textContent = 'Начать следствие заново';
+  $('inp-name').value=''; buildScale('scale-before', function(){ return S.before; }, function(v){ S.before=v; save(); });
+  renderMap();
+};
+
+/* ссылки конфига */
+function linkApply(id, url, label){
+  var a = $(id);
+  a.onclick = function(ev){
+    if(!url){ ev.preventDefault(); toast('Ссылка скоро появится'); }
+  };
+}
+linkApply('link-channel', CONFIG.channelUrl);
+
+/* старт: если прогресс уже есть — сразу на карту */
+if(S.name || S.before || Object.keys(S.done).length){
+  $('inp-name').value = S.name || '';
+  buildScale('scale-before', function(){ return S.before; }, function(v){ S.before=v; save(); });
+  renderMap(); show('scr-map');
+}
+</script>
+</body>
+</html>
