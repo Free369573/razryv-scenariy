@@ -246,13 +246,13 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
 <script>
 
 /* ================= ДАННЫЕ КУРСА ================= */
-/* ССЫЛКИ — ВПИСАТЬ ПЕРЕД ДЕПЛОЕМ */
+/* ОПЛАТА — через api/checkout (эталон). Offer ID — в переменных Vercel: LAVA_DS_OFFER_ID, LAVA_DS_GIFT_OFFER_ID */
 var CONFIG = {
   channelUrl: 'https://t.me/Got_etalon',
-  payUrl: '',                // ссылка на товар «Дело о деньгах» на Lava
-  giftUrl: '',               // ссылка на товар «Подарочный ключ» на Lava
-  accessCode: 'SVOBODA',
-  payPrice: 199
+  apiBase: 'https://dnevnik-swart.vercel.app/api',
+  product: 'ds',
+  priceRub: 199, priceEur: 5, priceUsd: 5,
+  giftPriceRub: 249
 };
 
 var AUDIO_DIR = '';
