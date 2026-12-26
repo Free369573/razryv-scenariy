@@ -53,6 +53,13 @@ textarea{min-height:64px; resize:vertical}
 input:focus, textarea:focus{outline:none; border-color:var(--accent)}
 label.fld{display:block; font-size:12px; letter-spacing:2px; text-transform:uppercase;
 color:var(--muted); margin:10px 0 2px}
+.pills{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px}
+.pill{flex:1; background:var(--card2); border:1px solid var(--line); color:var(--ink);
+border-radius:20px; padding:9px 12px; font-family:'PT Serif', Georgia, serif; font-size:14px; cursor:pointer}
+.pill.on{background:var(--accent); border-color:var(--accent); color:#FFF7EC; font-weight:bold}
+.checks{margin:6px 0 2px}
+.checks label{display:block; font-size:14px; color:var(--muted); margin:6px 0}
+.checks a{color:var(--accent2)}
 /* экраны */
 .screen{display:none}
 .screen.on{display:block; animation:fadein .35s ease}
@@ -158,8 +165,8 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
   </div>
   <div class="card">
     <h3>Как тебя звать</h3>
-   <label class="fld" for="inp-name">Псевдоним в деле</label>
-   <input type="text" id="inp-name" placeholder="Твой псевдоним в деле" maxlength="30">
+    <label class="fld" for="inp-name">Псевдоним в деле</label>
+    <input type="text" id="inp-name" placeholder="Твой псевдоним в деле" maxlength="30">
     <label class="fld">Как ты сейчас чувствуешь свои деньги? 0 — «во тьме», 10 — «светло и спокойно»</label>
     <div class="scale" id="scale-before"></div>
     <button class="btn" id="btn-start">Начать расследование</button>
@@ -201,18 +208,18 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
     <h3>Ключ за 199 ₽</h3>
     <p>Три бесплатных дня уже показали, как это работает. Дальше — закрепить: сумма небольшая, а деньгами ты голосуешь за себя.</p>
     <a class="btn" id="btn-pay" href="#">Открыть дни 4–6 и финал · 199 ₽</a>
-<div class="checks">
-  <label><input type="checkbox" id="chk-offer"> Согласна с <a href="/oferta.html" target="_blank">офертой</a></label>
-  <label><input type="checkbox" id="chk-policy"> Согласна с <a href="/policy.html" target="_blank">политикой конфиденциальности</a></label>
-</div>
-<div class="hr"></div>
-<label class="fld" for="inp-code">Уже оплатила? Введи ключ из письма после оплаты</label>
-<input type="text" id="inp-code" placeholder="Например: SVOBODA" style="text-transform:uppercase">
-<button class="btn ghost" id="btn-code">Открыть по ключу</button>
-<div class="hr"></div>
-<a class="btn ghost" id="btn-gift" href="#">Подарить подруге 🎁</a>
-<p class="note">После оплаты подарочного ключа напиши в службу заботы @Zabota_Milana — пришлём одноразовый код для подруги. Код срабатывает один раз и привязывается к её аккаунту.</p>
-</div>
+    <div class="checks">
+      <label><input type="checkbox" id="chk-offer"> Согласна с <a href="/oferta.html" target="_blank">офертой</a></label>
+      <label><input type="checkbox" id="chk-policy"> Согласна с <a href="/policy.html" target="_blank">политикой конфиденциальности</a></label>
+    </div>
+    <div class="hr"></div>
+    <label class="fld" for="inp-code">Уже оплатила? Введи код из подарка</label>
+    <input type="text" id="inp-code" placeholder="Например: GIFT-A1B2C3D4" style="text-transform:uppercase">
+    <button class="btn ghost" id="btn-code">Открыть по ключу</button>
+    <div class="hr"></div>
+    <a class="btn ghost" id="btn-gift" href="#">Подарить подруге 🎁</a>
+    <p class="note">После оплаты подарочного счёта бот пришлёт тебе одноразовый код для подруги. Код срабатывает один раз и привязывается к её аккаунту.</p>
+  </div>
 </section>
 
 <section id="scr-finale" class="screen">
@@ -236,7 +243,7 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
     <div class="links">
       <a id="link-channel" href="#" target="_blank">✦ Мой открытый канал — продолжение там</a>
       <a id="link-diary" href="https://t.me/moi_dnevnik_anita_bot/app" target="_blank">📓 Приложение «Мой дневник» — записывай новые состояния</a>
-      <a id="link-gift" href="#" target="_blank">🎁 Понравилась игра? Подарить подруге</a>
+      <a id="link-gift" href="#">🎁 Понравилась игра? Подарить подруге</a>
     </div>
   </div>
   <button class="btn ghost" id="btn-fin-map">&larr; Вернуться к карте</button>
@@ -436,7 +443,7 @@ var DAYS = [
    {q:'Какой инструмент готова использовать?', o:[
     ['Таблица или приложение для учёта','Выбери один и живи с ним 30 дней'],
     ['Правило распределения дохода','Правило не обязано быть идеальным — оно обязано быть твоим'],
-    ['Еженедельный «финансовый чек-ап»','16минут в неделю держат систему живой'],
+    ['Еженедельный «финансовый чек-ап»','16 минут в неделю держат систему живой'],
     ['Отдельный счёт или конверт «на себя»','Мощный ход: деньги на себя получают адрес'],
     ['Автоплатёж: сначала накопления, потом траты','Решение один раз — работает каждый месяц'],
     ['Действую интуитивно','Интуиция хороша на старте, но закрепляется числом']
@@ -547,7 +554,7 @@ var DAYS = [
    {q:'Какой результат закрепить как новую норму?', o:[
     ['Регулярно откладывать 5–10% от дохода','Пусть живёт автоплатёжем'],
     ['Фиксированная сумма на себя каждую неделю','Неприкосновенно: это не трата, это инвестиция в себя'],
-    ['Вести учёт доходов и расходов','16минут в неделю достаточно'],
+    ['Вести учёт доходов и расходов','16 минут в неделю достаточно'],
     ['Ставить цели и отслеживать прогресс','Сверка раз в месяц — и маршрут работает'],
     ['Не брать новые кредиты без плана','Кредит — только с расчётом и паузой'],
     ['Чувствовать себя спокойнее в отношении денег','Это и есть признак нового сценария']
@@ -606,11 +613,16 @@ function dayProg(n){
 }
 
 /* ---------- экраны ---------- */
-function show(id){
+function showBaseFn(id){
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); });
   $(id).classList.add('on');
   window.scrollTo(0,0);
 }
+var show = showBaseFn;
+show = function(id){
+  showBaseFn(id);
+  try{ S.last = {scr: id, day: curDay || 0}; save(); }catch(e){}
+};
 
 /* ---------- титул ---------- */
 function buildScale(id, get, set){
@@ -639,12 +651,11 @@ function renderMap(){
     (done<6 ? 'Разорвано узлов: '+done+' из 6' : 'Цепь разорвана полностью — дело закрыто');
   $('map-title').textContent = S.name ? 'Дело о деньгах · '+S.name : 'Дело о деньгах';
   var path = $('path'); path.innerHTML='';
-  var sum = done===6;
   DAYS.forEach(function(d){
     var n = d.n, p = dayProg(n);
     var locked = !isOpen(n);
     var el = document.createElement('div');
-    el.className = 'node ' + (isDone(n)?'done':(locked?'locked':(p.audio||p.answered||p.practice?'open':'open')));
+    el.className = 'node ' + (isDone(n)?'done':(locked?'locked':'open'));
     if(!locked) el.classList.add('open');
     var steps = [];
     if(p.audio) steps.push('вступление прослушано');
@@ -654,7 +665,7 @@ function renderMap(){
       '<div class="body"><div class="ttl">'+d.title+'</div><div class="dsc">'+d.tag+'</div>'+
       (steps.length? '<div class="steps">'+steps.join(' · ')+'</div>' : (locked? '<div class="steps">под замком</div>':''))+'</div>';
     el.onclick = function(){
-      if(locked){ show('scr-pay'); return; }
+      if(locked){ renderPay(); show('scr-pay'); return; }
       renderDay(n); show('scr-day');
     };
     path.appendChild(el);
@@ -679,9 +690,7 @@ function collectFields(n){
   d.fields = d.fields || {};
   document.querySelectorAll('#day-content textarea[data-f]').forEach(function(t){
     var f = t.getAttribute('data-f');
-    var parts = f.split('_');
-    if(parts[0]==='p'){ d.fields[f] = t.value; }
-    else { d.fields[f] = t.value; }
+    d.fields[f] = t.value;
   });
   d.practice = true; d.at = Date.now();
   save(); haptic();
@@ -815,6 +824,12 @@ function buildPractice(d, pr){
     ta('p4_g2','Цель 2 · шаги и срок (по желанию)','');
     ta('p4_first','Первый шаг, который сделаешь завтра','Например: открою отдельный счёт «на себя»');
   }
+  if(t==='goal'){
+    ta('p5_goal','Цель 1 · что и к какой дате','Например: подушка 10 000 ₽ к 28 февраля');
+    ta('p5_steps','Шаги по цели 1 · по неделям','');
+    ta('p5_goal2','Цель 2 (по желанию)','');
+    ta('p5_metric', d.practice.metric, '');
+  }
 }
 
 /* ---------- paywall ---------- */
@@ -841,7 +856,7 @@ function buildPayMethods(){
       PAY_CUR = p.getAttribute('data-cur');
       wrap.querySelectorAll('[data-cur]').forEach(function(x){ x.classList.remove('on'); });
       p.classList.add('on');
-      // для валюты не в рублях СБП недоступен — переключаем на карту
+      /* для валюты не в рублях СБП недоступен — переключаем на карту */
       if(PAY_CUR !== 'RUB' && PAY_METHOD === 'sbp'){ PAY_METHOD = 'card'; wrap.querySelectorAll('[data-m]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-m') === 'card'); }); }
       wrap.querySelectorAll('[data-m="sbp"]').forEach(function(x){ x.style.display = PAY_CUR === 'RUB' ? '' : 'none'; });
     };
@@ -857,23 +872,26 @@ function buildPayMethods(){
 
 function checksOk(){
   var a = $('chk-offer'), b = $('chk-policy');
-  if(a && b && !a.checked) { toast('Отметь согласие с офертой — без него счёт не создать'); return false; }
-  if(a && b && !b.checked) { toast('Отметь согласие с политикой — без него счёт не создать'); return false; }
+  if(a && !a.checked) { toast('Отметь согласие с офертой — без него счёт не создать'); return false; }
+  if(b && !b.checked) { toast('Отметь согласие с политикой — без него счёт не создать'); return false; }
   return true;
+}
+
+function getInitData(){
+  try{ return (tg && tg.initData) ? tg.initData : ''; }catch(e){ return ''; }
 }
 
 function checkoutPay(gift){
   if(!checksOk()) return;
-  var initData = (typeof tge !== 'undefined' && tge.initData) ? tge.initData : '';
   toast(gift ? 'Готовим подарочный счёт…' : 'Готовим счёт…');
   fetch(CONFIG.apiBase + '/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData: initData, product: 'ds', gift: !!gift, currency: PAY_CUR, method: PAY_METHOD })
+    body: JSON.stringify({ initData: getInitData(), product: 'ds', gift: !!gift, currency: PAY_CUR, method: PAY_METHOD })
   }).then(function(r){ return r.json(); }).then(function(j){
     if(j.ok && j.url){
       haptic();
-      if(typeof tge !== 'undefined' && tge.openLink) tge.openLink(j.url);
+      if(tg && tg.openLink) tg.openLink(j.url);
       else window.location.href = j.url;
     } else {
       toast(j.error || 'Счёт не создался — попробуй ещё раз');
@@ -892,12 +910,11 @@ function renderPay(){
 $('btn-code').onclick = function(){
   var v = $('inp-code').value.trim().toUpperCase();
   if(!v){ toast('Введи код из подарка'); return; }
-  var initData = (typeof tge !== 'undefined' && tge.initData) ? tge.initData : '';
   toast('Проверяем ключ…');
   fetch(CONFIG.apiBase + '/gift', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData: initData, code: v })
+    body: JSON.stringify({ initData: getInitData(), code: v })
   }).then(function(r){ return r.json(); }).then(function(j){
     if(j.ok){
       S.unlocked = true; save(); haptic();
@@ -913,8 +930,8 @@ $('btn-code').onclick = function(){
 function checkAccess(cb){
   try {
     var u = {};
-    if(typeof tge !== 'undefined' && tge.initData){
-      u = JSON.parse(new URLSearchParams(tge.initData).get('user') || '{}');
+    if(tg && tg.initData){
+      u = JSON.parse(new URLSearchParams(tg.initData).get('user') || '{}');
     }
     fetch(CONFIG.apiBase + '/paid?product=ds')
       .then(function(r){ return r.json(); })
@@ -944,7 +961,7 @@ function openFinale(){
   frag('Паттерны, которые держали · день 2', g(2,'d2_pat'));
   frag('Разрыв · день 3', g(3,'p3_change'));
   frag('Опоры на 30 дней · день 4', g(4,'p4_self'));
-  frag('План поддержки · день 5', g(5,'d5_first'));
+  frag('План поддержки · день 5', g(5,'p5_metric'));
   if(!fm.querySelector('.frag')){
     var f = document.createElement('div'); f.className='frag';
     f.textContent = 'Карта соберётся из твоих практик — пройди дни 1–5, и она наполнится сама.';
@@ -1014,20 +1031,7 @@ linkApply('link-channel', CONFIG.channelUrl);
   lg.onclick = function(ev){ ev.preventDefault(); checkoutPay(true); };
 })();
 
-/* старт: если прогресс уже есть — сразу на карту; доступ сверяем с Supabase */
 /* ---------- возврат к месту остановки ---------- */
-var showBase = show;
-show = function(id){
-  showBase(id);
-  try{ S.last = {scr: id, day: curDay || 0}; save(); }catch(e){}
-};
-
-/* подстраховка: перепривязываем кнопку старта в самом конце */
-$('btn-start').onclick = function(){
-  S.name = $('inp-name').value.trim().slice(0,30);
-  save(); renderMap(); show('scr-map'); haptic();
-};
-
 function resume(){
   if(!(S.name || S.before || Object.keys(S.done).length)) return;
   var paid = new URLSearchParams(location.search).get('paid');
@@ -1037,5 +1041,10 @@ function resume(){
   if(l.scr === 'scr-pay'){ renderPay(); show('scr-pay'); return; }
   renderMap(); show('scr-map');
 }
-resume();
+
+/* старт: сверяем доступ с сервером и открываем то место, где остановилась */
+checkAccess(resume);
 console.log('DS_SCRIPT_OK v2');
+</script>
+</body>
+</html>
