@@ -204,6 +204,9 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
     <label class="fld" for="inp-code">Уже оплатила? Введи ключ из письма после оплаты</label>
     <input type="text" id="inp-code" placeholder="Например: SVOBODA" style="text-transform:uppercase">
     <button class="btn ghost" id="btn-code">Открыть по ключу</button>
+    <div class="hr"></div>
+<a class="btn ghost" id="btn-gift" href="#">Подарить подруге 🎁</a>
+<p class="note">После оплаты подарочного ключа я пришлю тебе код — подруга введёт его в поле «Открыть по ключу». Код срабатывает один раз и привязывается к её аккаунту.</p>
   </div>
 </section>
 
@@ -228,6 +231,7 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
     <div class="links">
       <a id="link-channel" href="#" target="_blank">✦ Мой открытый канал — продолжение там</a>
       <a id="link-diary" href="https://t.me/moi_dnevnik_anita_bot/app" target="_blank">📓 Приложение «Мой дневник» — записывай новые состояния</a>
+      <a id="link-gift" href="#" target="_blank">🎁 Понравилась игра? Подарить подруге</a>
     </div>
   </div>
   <button class="btn ghost" id="btn-fin-map">&larr; Вернуться к карте</button>
@@ -244,9 +248,10 @@ border-radius:20px; padding:3px 10px; margin:4px 6px 0 0}
 /* ================= ДАННЫЕ КУРСА ================= */
 /* ССЫЛКИ — ВПИСАТЬ ПЕРЕД ДЕПЛОЕМ */
 var CONFIG = {
-  channelUrl: '',            // ссылка на открытый канал, например https://t.me/имя_канала
-  payUrl: '',                // ссылка на товар Lava за 199 ₽
-  accessCode: 'SVOBODA',     // ключ, который получает покупатель после оплаты
+  channelUrl: 'https://t.me/Got_etalon',
+  payUrl: '',                // ссылка на товар «Дело о деньгах» на Lava
+  giftUrl: '',               // ссылка на товар «Подарочный ключ» на Lava
+  accessCode: 'SVOBODA',
   payPrice: 199
 };
 
@@ -809,6 +814,11 @@ function buildPractice(d, pr){
 
 /* ---------- paywall ---------- */
 function renderPay(){
+  $('btn-gift').onclick = function(){
+  var g = $('btn-gift');
+  if(!CONFIG.giftUrl){ toast('Подарочные ключи скоро откроются — Анна подключает их'); return; }
+  g.href = CONFIG.giftUrl;
+};
   $('paychain').innerHTML = chainSVG(3,6);
   var b = $('btn-pay');
   b.onclick = function(ev){
