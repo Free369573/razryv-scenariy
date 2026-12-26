@@ -817,28 +817,114 @@ function buildPractice(d, pr){
 }
 
 /* ---------- paywall ---------- */
-function renderPay(){
-  $('btn-gift').onclick = function(){
-  var g = $('btn-gift');
-  if(!CONFIG.giftUrl){ toast('Подарочные ключи скоро откроются — Анна подключает их'); return; }
-  g.href = CONFIG.giftUrl;
-};
-  $('paychain').innerHTML = chainSVG(3,6);
-  var b = $('btn-pay');
-  b.onclick = function(ev){
-    if(!CONFIG.payUrl){ ev.preventDefault(); toast('Оплата скоро откроется — Анна подключает её'); return; }
-    b.href = CONFIG.payUrl;
-  };
+var PAY_CUR = 'RUB', PAY_METHOD = 'card';
+
+/* пилюли валют и способов — как в ежедневнике */
+function buildPayMethods(){
+  var host = $('btn-pay').parentNode;
+  if($('pay-methods')) return;
+  var wrap = document.createElement('div'); wrap.id = 'pay-methods';
+  wrap.innerHTML =
+    '<div class="pills" id="pills-cur">' +
+      '<button type="button" class="pill on" data-cur="RUB">199 ₽</button>' +
+      '<button type="button" class="pill" data-cur="EUR">5 €</button>' +
+      '<button type="button" class="pill" data-cur="USD">5 $</button>' +
+    '</div>' +
+    '<div class="pills" id="pills-method">' +
+      '<button type="button" class="pill on" data-m="card">Карта</button>' +
+      '<button type="button" class="pill" data-m="sbp">СБП</button>' +
+    '</div>';
+  host.insertBefore(wrap, $('btn-pay'));
+  wrap.querySelectorAll('[data-cur]').forEach(function(p){
+    p.onclick = function(){
+      PAY_CUR = p.getAttribute('data-cur');
+      wrap.querySelectorAll('[data-cur]').forEach(function(x){ x.classList.remove('on'); });
+      p.classList.add('on');
+      // для валюты не в рублях СБП недоступен — переключаем на карту
+      if(PAY_CUR !== 'RUB' && PAY_METHOD === 'sbp'){ PAY_METHOD = 'card'; wrap.querySelectorAll('[data-m]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-m') === 'card'); }); }
+      wrap.querySelectorAll('[data-m="sbp"]').forEach(function(x){ x.style.display = PAY_CUR === 'RUB' ? '' : 'none'; });
+    };
+  });
+  wrap.querySelectorAll('[data-m]').forEach(function(p){
+    p.onclick = function(){
+      PAY_METHOD = p.getAttribute('data-m');
+      wrap.querySelectorAll('[data-m]').forEach(function(x){ x.classList.remove('on'); });
+      p.classList.add('on');
+    };
+  });
 }
+
+function checksOk(){
+  var a = $('chk-offer'), b = $('chk-policy');
+  if(a && b && !a.checked) { toast('Отметь согласие с офертой — без него счёт не создать'); return false; }
+  if(a && b && !b.checked) { toast('Отметь согласие с политикой — без него счёт не создать'); return false; }
+  return true;
+}
+
+function checkoutPay(gift){
+  if(!checksOk()) return;
+  var initData = (typeof tge !== 'undefined' && tge.initData) ? tge.initData : '';
+  toast(gift ? 'Готовим подарочный счёт…' : 'Готовим счёт…');
+  fetch(CONFIG.apiBase + '/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: initData, product: 'ds', gift: !!gift, currency: PAY_CUR, method: PAY_METHOD })
+  }).then(function(r){ return r.json(); }).then(function(j){
+    if(j.ok && j.url){
+      haptic();
+      if(typeof tge !== 'undefined' && tge.openLink) tge.openLink(j.url);
+      else window.location.href = j.url;
+    } else {
+      toast(j.error || 'Счёт не создался — попробуй ещё раз');
+    }
+  }).catch(function(){ toast('Сеть недоступна — попробуй ещё раз'); });
+}
+
+function renderPay(){
+  $('paychain').innerHTML = chainSVG(3,6);
+  buildPayMethods();
+  $('btn-pay').onclick = function(ev){ ev.preventDefault(); checkoutPay(false); };
+  $('btn-gift').onclick = function(ev){ ev.preventDefault(); checkoutPay(true); };
+}
+
+/* ключ подарка: одноразовый код, привязывается к аккаунту введшей */
 $('btn-code').onclick = function(){
   var v = $('inp-code').value.trim().toUpperCase();
-  if(v && v === CONFIG.accessCode.toUpperCase()){
-    S.unlocked = true; save(); haptic(); toast('Ключ подошёл. Цепь ждёт ✦');
-    renderDay(4); show('scr-day');
-  } else {
-    toast('Ключ не подошёл. Проверь его в письме после оплаты');
-  }
+  if(!v){ toast('Введи код из подарка'); return; }
+  var initData = (typeof tge !== 'undefined' && tge.initData) ? tge.initData : '';
+  toast('Проверяем ключ…');
+  fetch(CONFIG.apiBase + '/gift', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: initData, code: v })
+  }).then(function(r){ return r.json(); }).then(function(j){
+    if(j.ok){
+      S.unlocked = true; save(); haptic();
+      toast('Ключ подошёл. Цепь ждёт ✦');
+      renderDay(4); show('scr-day');
+    } else {
+      toast(j.error || 'Ключ не подошёл');
+    }
+  }).catch(function(){ toast('Сеть недоступна — попробуй ещё раз'); });
 };
+
+/* проверка доступа: лежит ли мой id в списке активных (untilDs) */
+function checkAccess(cb){
+  try {
+    var u = {};
+    if(typeof tge !== 'undefined' && tge.initData){
+      u = JSON.parse(new URLSearchParams(tge.initData).get('user') || '{}');
+    }
+    fetch(CONFIG.apiBase + '/paid?product=ds')
+      .then(function(r){ return r.json(); })
+      .then(function(ids){
+        if(Array.isArray(ids) && u.id && ids.indexOf(u.id) !== -1 && !S.unlocked){
+          S.unlocked = true; save();
+        }
+        cb();
+      }).catch(cb);
+  } catch(e) { cb(); }
+}
 
 /* ---------- финал ---------- */
 function openFinale(){
@@ -885,7 +971,7 @@ function openFinale(){
 function showScaleNote(){
   var el = $('scale-note');
   if(S.after){
-    el.textContent = S.before ? 'Было: '+S.before+' → стало: '+S.after+(S.after>S.before?' — ты двигаешься ✦':' — pathways не всегда прямые; это тоже часть пути') : 'Сейчас: '+S.after;
+    el.textContent = S.before ? 'Было: '+S.before+' → стало: '+S.after+(S.after>S.before?' — ты двигаешься ✦':' — пути не всегда прямые; это тоже часть пути') : 'Сейчас: '+S.after;
   } else { el.textContent = 'Отметь число — и увидишь свой сдвиг'; }
 }
 
@@ -919,14 +1005,19 @@ function linkApply(id, url){
   else { a.onclick = function(ev){ ev.preventDefault(); toast('Ссылка скоро появится'); }; }
 }
 linkApply('link-channel', CONFIG.channelUrl);
-linkApply('link-gift', CONFIG.giftUrl);
+/* подарочная ссылка в финале тоже идёт через checkout */
+(function(){
+  var lg = $('link-gift');
+  if(!lg) return;
+  lg.href = '#';
+  lg.onclick = function(ev){ ev.preventDefault(); checkoutPay(true); };
+})();
 
-/* старт: если прогресс уже есть — сразу на карту */
-if(S.name || S.before || Object.keys(S.done).length){
-  $('inp-name').value = S.name || '';
-  buildScale('scale-before', function(){ return S.before; }, function(v){ S.before=v; save(); });
-  renderMap(); show('scr-map');
-}
-</script>
-</body>
-</html>
+/* старт: если прогресс уже есть — сразу на карту; доступ сверяем с Supabase */
+checkAccess(function(){
+  if(S.name || S.before || Object.keys(S.done).length){
+    $('inp-name').value = S.name || '';
+    buildScale('scale-before', function(){ return S.before; }, function(v){ S.before=v; save(); });
+    renderMap(); show('scr-map');
+  }
+});
