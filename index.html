@@ -909,13 +909,13 @@ $('btn-reset').onclick = function(){
 };
 
 /* ссылки конфига */
-function linkApply(id, url, label){
+function linkApply(id, url){
   var a = $(id);
-  a.onclick = function(ev){
-    if(!url){ ev.preventDefault(); toast('Ссылка скоро появится'); }
-  };
+  if(url){ a.href = url; }
+  else { a.onclick = function(ev){ ev.preventDefault(); toast('Ссылка скоро появится'); }; }
 }
 linkApply('link-channel', CONFIG.channelUrl);
+linkApply('link-gift', CONFIG.giftUrl);
 
 /* старт: если прогресс уже есть — сразу на карту */
 if(S.name || S.before || Object.keys(S.done).length){
