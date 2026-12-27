@@ -15,14 +15,15 @@ const GREETING = [
   "",
   "Дело открыто. Улики ждут. Следователь - это ты.",
   "",
-  "Канал и дневник — под кнопками ниже.",
+  "Канал, дневник и мини-курс — под кнопками ниже.",
 ].join("\n");
 
 const BUTTON = {
   inline_keyboard: [
     [{ text: "Начать игру", web_app: { url: APP_URL } }],
     [{ text: "Tg-канал ЭТАЛОН ✦", url: "https://t.me/Got_etalon" }],
-    [{ text: "📓 Мой дневник", url: "https://t.me/moi_dnevnik_anita_bot/app" }]
+    [{ text: "📓 Мой дневник", url: "https://t.me/moi_dnevnik_anita_bot/app" }],
+    [{ text: "Мини-курс НОВАЯ РЕАЛЬНОСТЬ ✦", url: "https://t.me/+9LRZwzc4ifk0ZTdi" }]
   ]
 };
 
