@@ -57,6 +57,18 @@ color:var(--muted); margin:10px 0 2px}
 .pill{flex:1; background:var(--card2); border:1px solid var(--line); color:var(--ink);
 border-radius:20px; padding:9px 12px; font-family:'PT Serif', Georgia, serif; font-size:14px; cursor:pointer}
 .pill.on{background:var(--accent); border-color:var(--accent); color:#FFF7EC; font-weight:bold}
+#support-link{
+  display:block;
+  margin:14px auto 4px;
+  text-align:center;
+  font-size:13px;
+  color:#e8935a;
+  text-decoration:none;
+  border-bottom:1px dashed rgba(232,147,90,.4);
+  padding-bottom:2px;
+  max-width:320px;
+}
+#support-link:hover{ color:#f2a877; }
 .checks{margin:6px 0 2px}
 .checks label{display:block; font-size:14px; color:var(--muted); margin:6px 0}
 .checks a{color:var(--accent2)}
@@ -852,6 +864,16 @@ function buildPayMethods(){
       '<button type="button" class="pill" data-m="paypal" style="display:none">PayPal</button>' +
     '</div>';
   host.insertBefore(wrap, $('btn-pay'));
+    /* служба заботы: ссылка на Милану под платёжным блоком */
+  if(!$('support-link')){
+    var sup = document.createElement('a');
+    sup.id = 'support-link';
+    sup.href = 'https://t.me/Zabota_Milana';
+    sup.target = '_blank';
+    sup.rel = 'noopener';
+    sup.textContent = 'Сложности с оплатой? Напишите в службу заботы — Милана поможет ✦';
+    host.appendChild(sup);
+  }
   wrap.querySelectorAll('[data-cur]').forEach(function(p){
     p.onclick = function(){
       PAY_CUR = p.getAttribute('data-cur');
