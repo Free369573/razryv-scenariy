@@ -849,6 +849,7 @@ function buildPayMethods(){
     '<div class="pills" id="pills-method">' +
       '<button type="button" class="pill on" data-m="card">Карта</button>' +
       '<button type="button" class="pill" data-m="sbp">СБП</button>' +
+      '<button type="button" class="pill" data-m="paypal" style="display:none">PayPal</button>' +
     '</div>';
   host.insertBefore(wrap, $('btn-pay'));
   wrap.querySelectorAll('[data-cur]').forEach(function(p){
@@ -856,9 +857,14 @@ function buildPayMethods(){
       PAY_CUR = p.getAttribute('data-cur');
       wrap.querySelectorAll('[data-cur]').forEach(function(x){ x.classList.remove('on'); });
       p.classList.add('on');
-      /* для валюты не в рублях СБП недоступен — переключаем на карту */
-      if(PAY_CUR !== 'RUB' && PAY_METHOD === 'sbp'){ PAY_METHOD = 'card'; wrap.querySelectorAll('[data-m]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-m') === 'card'); }); }
+      /* в рублях — Карта/СБП, в валюте — Карта/PayPal */
+      if(PAY_CUR !== 'RUB' && PAY_METHOD === 'sbp'){ PAY_METHOD = 'card'; }
+      if(PAY_CUR === 'RUB' && PAY_METHOD === 'paypal'){ PAY_METHOD = 'card'; }
+      wrap.querySelectorAll('[data-m]').forEach(function(x){
+        x.classList.toggle('on', x.getAttribute('data-m') === PAY_METHOD);
+      });
       wrap.querySelectorAll('[data-m="sbp"]').forEach(function(x){ x.style.display = PAY_CUR === 'RUB' ? '' : 'none'; });
+      wrap.querySelectorAll('[data-m="paypal"]').forEach(function(x){ x.style.display = PAY_CUR === 'RUB' ? 'none' : ''; });
     };
   });
   wrap.querySelectorAll('[data-m]').forEach(function(p){
